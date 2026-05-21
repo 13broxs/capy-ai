@@ -1,0 +1,71 @@
+## CAPY — Agent → Model Assignment
+##
+## Provider-prefixed model IDs. The provider portion before the first
+## "/" decides the API client used. Legacy "kr/..." ids route through
+## OpenCode Go for backwards compatibility.
+##
+## Supported provider prefixes:
+##   anthropic/   openai/   openrouter/   groq/   deepseek/   moonshot/
+##   together/    gemini/   opencode/     (also: bare kr/ legacy alias)
+
+models:
+  sonnet:
+    id: "anthropic/claude-sonnet-4-5"
+    limits:
+      per_month: 5000
+  haiku:
+    id: "anthropic/claude-haiku-4-5"
+    limits:
+      per_month: 20000
+  glm:
+    id: "openrouter/zhipuai/glm-4.5-air"
+    limits:
+      per_month: 10000
+  ## Optional extras — uncomment and set the corresponding env var to use.
+  # gpt4o:
+  #   id: "openai/gpt-4o"
+  #   limits: { per_month: 3000 }
+  # gemini_pro:
+  #   id: "gemini/gemini-1.5-pro"
+  #   limits: { per_month: 5000 }
+  # llama_groq:
+  #   id: "groq/llama-3.3-70b-versatile"
+  #   limits: { per_month: 20000 }
+  # deepseek_chat:
+  #   id: "deepseek/deepseek-chat"
+  #   limits: { per_month: 20000 }
+
+  ## Legacy OpenCode Go entries — kept working without code changes.
+  legacy_sonnet:
+    id: "kr/claude-sonnet-4.6"
+    limits:
+      per_month: 5000
+  legacy_haiku:
+    id: "kr/claude-haiku-4.5"
+    limits:
+      per_month: 20000
+
+## Role → primary model + fallback chain. The first available model
+## with remaining budget wins. `ModelRouter` walks the chain.
+agents:
+  orchestrator:
+    model: sonnet
+    fallback: [haiku, glm]
+  worker:
+    model: haiku
+    fallback: [glm, legacy_haiku]
+  strategist:
+    model: sonnet         # decision-heavy → strongest model
+    fallback: [haiku, legacy_sonnet]
+  curator:
+    model: haiku
+    fallback: [glm]
+  watcher:
+    model: haiku
+    fallback: [glm]
+  communicator:
+    model: haiku
+    fallback: [glm]
+  researcher:
+    model: sonnet
+    fallback: [haiku, glm]

@@ -1,0 +1,73 @@
+## RTK Context Pipeline for CAPY
+## Compresses the knowledge base into focused context per cycle stage.
+
+stages:
+  recon:
+    budget_tokens: 1200
+    purpose: "What target? What state? What's available right now?"
+    sources:
+      - knowledge-base/domains/{target}/profile.md
+      - knowledge-base/networks/{network}.md
+      - knowledge-base/archetypes/{archetype}.md
+    sections:
+      - "Current Status"
+      - "Reward Mechanics"
+      - "Key Actions for the Agent"
+      - "URLs"
+
+  tactical:
+    budget_tokens: 2500
+    purpose: "What's the optimal action right now?"
+    sources:
+      - knowledge-base/archetypes/{archetype}.md
+      - knowledge-base/strategies/decision-framing.md
+      - knowledge-base/strategies/risk-assessment.md
+      - knowledge-base/strategies/workflow-throughput.md
+    sections:
+      - "Executor Blueprint"
+      - "Risks"
+      - "Risk Tiers"
+      - "Reward-per-Hour Optimisation"
+
+  execution:
+    budget_tokens: 1500
+    purpose: "How to physically execute this action against the surface?"
+    sources:
+      - knowledge-base/domains/{target}/profile.md
+      - knowledge-base/patterns/wallet-connect.md
+      - knowledge-base/patterns/transaction-flow.md
+      - knowledge-base/patterns/ui-interaction.md
+      - knowledge-base/patterns/anti-detection.md
+    sections:
+      - "Selector Map"
+      - "Transaction Lifecycle"
+      - "Anti-Detection"
+
+  review:
+    budget_tokens: 800
+    purpose: "Did it work? What did we learn? What changes next cycle?"
+    sources:
+      - knowledge-base/strategies/workflow-throughput.md
+      - knowledge-base/strategies/resource-management.md
+      - knowledge-base/archetypes/{archetype}.md
+    sections:
+      - "Reward-per-Hour Optimisation"
+      - "Efficiency Metric"
+      - "Compound Effects"
+
+## Variables — populated from the active target profile at runtime.
+variables:
+  target: "generic-target-template"          # target id under knowledge-base/domains/
+  network: "base-sepolia"                    # operator-chosen network
+  archetype: "points-farming"                # ResearcherAgent's chosen primary archetype
+
+## Deduplication
+dedup:
+  enabled: true
+  strategy: "section_hash"                   # never repeat the same section across stages
+
+## Output
+output:
+  format: markdown
+  include_source_reference: true
+  max_total_tokens: 6000

@@ -1,0 +1,40 @@
+## CAPY — Schedule Configuration
+##
+## Canonical cycle names use the new role vocabulary:
+##   health      → WatcherAgent
+##   workflow    → WorkerAgent
+##   tasks       → CuratorAgent
+##   decision    → StrategistAgent
+##   engagement  → CommunicatorAgent
+##
+## Legacy names (`pve`, `quest`, `pvp`, `social`) are still accepted by
+## the scheduler so older configs keep working.
+
+cycles:
+  health:
+    interval_minutes: 30
+    description: "Resource + native balance + error rate check"
+
+  workflow:
+    interval_hours: 4
+    description: "Repeatable workflow execution (energy- / regen-aligned)"
+
+  tasks:
+    interval_hours: 6
+    description: "Sweep claimable tasks / quests / missions"
+
+  decision:
+    times_utc: ["08:00", "20:00"]
+    description: "High-stakes decision cycles (e.g. competitive matches)"
+
+  engagement:
+    interval_hours: 8
+    description: "External engagement cycle (social / community)"
+
+  report:
+    daily_digest: "0 0 * * *"
+    description: "Midnight UTC daily report"
+
+  meta_review:
+    schedule: "0 0 * * 0"
+    description: "Weekly meta review (Sunday midnight UTC)"
