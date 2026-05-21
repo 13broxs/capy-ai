@@ -1,0 +1,339 @@
+# =============================================================================
+# CAPY Multi-Agent Framework — Main Configuration
+#
+# This file is intentionally **inert** out of the box. Duplicate one of the
+# templates under `targets.catalog`, fill in real values, point
+# `agent.active_target` at the new entry, then `python main.py`.
+#
+# Capability flags decide which agents are wired in:
+#   workflow   → WorkerAgent (repeatable loops)
+#   decision   → StrategistAgent (high-stakes single actions)
+#   tasks      → CuratorAgent (claimable task sweep)
+#   engagement → CommunicatorAgent (social / community engagement)
+#   health     → WatcherAgent (always-on)
+# =============================================================================
+
+agent:
+  name: "CAPY"
+  version: "3.0.0"
+  active_target: "generic-web-template"
+  active_network: ""   # blank = no chain layer. Set to e.g. "base-sepolia" for EVM targets.
+
+# -----------------------------------------------------------------------------
+# Model assignment (provider-prefixed). See config/agents.yaml for the full
+# role → model → fallback chain.
+# -----------------------------------------------------------------------------
+models:
+  strategy: "anthropic/claude-sonnet-4-5"
+  routine: "anthropic/claude-haiku-4-5"
+  vision: "anthropic/claude-sonnet-4-5"
+  fallback: "openrouter/zhipuai/glm-4.5-air"
+
+# -----------------------------------------------------------------------------
+# Browser harness (Playwright). Extension loading is optional; only set
+# `extension_path` or `extensions` when you need a wallet popup.
+# -----------------------------------------------------------------------------
+browser:
+  engine: "chromium"
+  headless: false                  # Set true for production once stable.
+  viewport:
+    width: 1920
+    height: 1080
+  user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+  locale: "en-US"
+  timezone: "UTC"
+  state_path: "./data/browser_state.json"
+  screenshots_dir: "./data/screenshots/"
+  # extension_path: "./extensions/metamask"     # uncomment when wallet popups are needed
+  # extensions:
+  #   - "./extensions/metamask"
+  #   - "./extensions/phantom"
+
+# -----------------------------------------------------------------------------
+# Wallet backend (optional). Set when the target requires a browser wallet.
+# Supported backends: metamask | rabby | phantom (Solana)
+# -----------------------------------------------------------------------------
+wallet:
+  extension_backend: "metamask"
+  address: ""                      # auto-filled by `python setup_keystore.py`
+
+# -----------------------------------------------------------------------------
+# Network configurations (only consumed when chain_family != "none").
+# -----------------------------------------------------------------------------
+networks:
+  base-sepolia:
+    chain_id: 84532
+    chain_family: "evm"
+    rpc_urls:
+      - "https://sepolia.base.org"
+    explorer: "https://sepolia.basescan.org"
+    faucets:
+      - name: "alchemy"
+        url: "https://www.alchemy.com/faucets/base-sepolia"
+        cooldown_hours: 24
+      - name: "quicknode"
+        url: "https://faucet.quicknode.com/base/sepolia"
+        cooldown_hours: 12
+  ethereum-sepolia:
+    chain_id: 11155111
+    chain_family: "evm"
+    rpc_urls:
+      - "https://rpc.sepolia.org"
+    explorer: "https://sepolia.etherscan.io"
+
+# -----------------------------------------------------------------------------
+# Target profile catalog.
+#
+# `targets.defaults` defines the inert base; `targets.catalog.<id>` defines a
+# concrete project / campaign. The runtime merges defaults < catalog entry.
+#
+# To onboard a new target:
+#   1. Duplicate a template entry, give it a unique id.
+#   2. Fill in pages.* URLs, selectors.*.*, activities.*.*.
+#   3. Flip the capability flags you need.
+#   4. Set `enabled: true`.
+#   5. Point `agent.active_target` at the new id.
+# -----------------------------------------------------------------------------
+targets:
+  defaults:
+    enabled: false
+    kind: "generic"
+    target_type: "browser-automation"
+    chain_family: "none"          # none | evm | solana | cosmos | bitcoin
+    surface: "web-app"             # web-app | mobile-app | mixed | on-chain
+    capabilities:
+      health: true
+      workflow: false
+      decision: false
+      tasks: false
+      engagement: false
+      research: false
+    pages:
+      home: ""
+      tasks: ""
+      leaderboard: ""
+    engagement:
+      platform: "x"                # x | farcaster | lens | bluesky | linkedin | custom
+      handle: ""
+    resource:
+      symbol: "RESOURCE"
+      token_address: null
+      agent_address: null
+      balance_keys: ["resource_balance", "native_balance"]
+    selectors:
+      workflow:
+        entry: ""
+        enter: ""
+        continue: ""
+        inner_action: ""
+        result_screen: ""
+        result_text: ""
+        meter_display: ""
+      decision:
+        entry: ""
+        queue: ""
+        confirm: ""
+        opponent_stats: ""
+        opponent_name: ""
+        stat_value: ""
+        result_screen: ""
+        cost_text: ""
+        continue: ""
+      tasks:
+        entry: ""
+        item: ""
+        title: ""
+        claim: ""
+      engagement:
+        post_article: ""
+        like_button: ""
+        liked_button: ""
+        repost_button: ""
+        repost_confirm: ""
+        share_button: ""
+        copy_link: ""
+    activities:
+      workflow:
+        min_balance_multiple: 3
+        scenario_steps: 0
+        step_limit: 0
+        preferred_variants: []
+        variants: {}
+      decision:
+        reserve_floor: 0.08
+        task_reserve_floor: 0.10
+        comfortable_reserve: 0.15
+        daily_cap: 4
+        counter_map: {}
+        default_choice: ""
+        stat_names: []
+      tasks:
+        auto_claim: true
+        engagement_enabled: true
+
+  catalog:
+    # ---------- 1) Pure web automation, no chain ----------
+    generic-web-template:
+      display_name: "Generic Web Automation"
+      description: "Blank profile for any browser-driven web target. No chain layer."
+      target_type: "browser-automation"
+      surface: "web-app"
+      chain_family: "none"
+
+    # ---------- 2) Generic EVM testnet ----------
+    generic-evm-template:
+      display_name: "Generic EVM Testnet"
+      description: "Blank profile for any browser-driven EVM testnet (wallet popups expected)."
+      target_type: "onchain-evm"
+      surface: "web-app"
+      chain_family: "evm"
+      network: "base-sepolia"
+
+    # ---------- 3) Competitive web/game with both workflow + decision loops ----------
+    competitive-app-template:
+      display_name: "Competitive Web App"
+      description: "Template for apps with repeatable workflow loops AND high-stakes decision moments (PvP-like)."
+      target_type: "competitive"
+      surface: "web-app"
+      chain_family: "evm"
+      capabilities:
+        health: true
+        workflow: true
+        decision: true
+        tasks: true
+        engagement: true
+      activities:
+        workflow:
+          scenario_steps: 3
+          step_limit: 10
+        decision:
+          stat_names: ["A", "B", "C", "D"]
+
+    # ---------- 4) Quest / mission / points campaign ----------
+    points-campaign-template:
+      display_name: "Points / Quest Campaign"
+      description: "Template for points-farming targets — daily quests, claims, swaps, check-ins."
+      target_type: "quest-campaign"
+      surface: "web-app"
+      chain_family: "none"
+      capabilities:
+        health: true
+        workflow: false
+        decision: false
+        tasks: true
+        engagement: true
+
+    # ---------- 5) DeFi transaction-volume target ----------
+    defi-volume-template:
+      display_name: "DeFi Volume Campaign"
+      description: "Template for swap / bridge / liquidity volume campaigns on an EVM chain."
+      target_type: "defi-volume"
+      surface: "web-app"
+      chain_family: "evm"
+      network: "base-sepolia"
+      capabilities:
+        health: true
+        workflow: true
+        decision: false
+        tasks: true
+        engagement: false
+
+    # ---------- 6) Governance participation ----------
+    governance-template:
+      display_name: "Governance Participation"
+      description: "Template for vote / delegate / proposal-cycle participation."
+      target_type: "governance"
+      surface: "web-app"
+      chain_family: "evm"
+      capabilities:
+        health: true
+        workflow: false
+        decision: true
+        tasks: true
+        engagement: false
+
+    # ---------- 7) Mobile app campaign (manual capture surface) ----------
+    mobile-app-template:
+      display_name: "Mobile App Campaign"
+      description: "Mobile-first target; web automation does NOT apply. CAPY tracks signals and tasks only."
+      target_type: "mobile-app"
+      surface: "mobile-app"
+      chain_family: "none"
+      capabilities:
+        health: true
+        workflow: false
+        decision: false
+        tasks: true
+        engagement: true
+
+# -----------------------------------------------------------------------------
+# Schedule (legacy flat block kept for backward compatibility — prefer
+# config/schedule.yaml).
+# -----------------------------------------------------------------------------
+schedule:
+  workflow_interval_hours: 4
+  tasks_interval_hours: 6
+  decision_times_utc: ["08:00", "20:00"]
+  health_interval_minutes: 30
+  engagement_interval_hours: 8
+  report_daily_digest: "0 0 * * *"
+
+# -----------------------------------------------------------------------------
+# Notifications
+# -----------------------------------------------------------------------------
+notifications:
+  enabled: true
+  platform: "telegram"
+  alert_header: "CAPY Alert"
+  alert_on:
+    - "resource_critical"
+    - "decision_failure_streak"
+    - "error_unrecoverable"
+    - "daily_summary"
+
+# -----------------------------------------------------------------------------
+# Thresholds — single source of truth. Strategy engine + watcher read these.
+# -----------------------------------------------------------------------------
+thresholds:
+  reserve_hard_floor: 0.03       # protocol-level kill switch
+  reserve_critical: 0.08         # CAPY pauses risky actions
+  reserve_comfortable: 0.15      # green light for full operations
+  reserve_pvp_resume: 0.15       # legacy alias kept for back-compat
+  native_critical: 0.005         # auto-claim faucet
+  gas_critical_eth: 0.005        # legacy alias
+  gas_warning_eth: 0.02
+  max_consecutive_failures: 3    # pause decision cycles after N failures
+  max_consecutive_losses: 3      # legacy alias
+
+# -----------------------------------------------------------------------------
+# Security — testnet defense-in-depth. Mainnet flows must layer on HSM / hardware wallet.
+# -----------------------------------------------------------------------------
+security:
+  wallet_encryption: "aes-256-gcm-v3-keystore"
+  no_plaintext_keys: true
+  testnet_only: true             # HARD BLOCK on mainnet actions when true
+  require_human_for:
+    - "new_target_onboard"
+    - "wallet_create"
+    - "mainnet_action"
+    - "unknown_transaction"
+    - "ui_anomaly"
+
+# -----------------------------------------------------------------------------
+# Resource limits — self-imposed throttles.
+# -----------------------------------------------------------------------------
+limits:
+  max_concurrent_browsers: 1
+  max_screenshots_per_hour: 60
+  max_transactions_per_hour: 30
+  max_vision_calls_per_day: 50
+  gas_budget_per_day_native: 0.1
+
+# -----------------------------------------------------------------------------
+# Data persistence
+# -----------------------------------------------------------------------------
+data:
+  db_path: "./data/capy.db"
+  backup_dir: "./data/backups/"
+  backup_interval: "daily"
+  retention_days: 90
